@@ -12,13 +12,13 @@ import java.util.*;
 public class Data {
     public static class Account {
         public String name = "?";
-        public long money = 5000;
+        public long money = 10000;
         public boolean police, phoneGiven;
         public int stars, jail, salaryTicks;
     }
     public static class House {
         public String name, dim, owner;
-        public int x1, y1, z1, x2, y2, z2, missed, ticks;
+        public int x1, y1, z1, x2, y2, z2, missed, ticks, tx, ty, tz;
         public long price, debt, payment;
         boolean contains(String d, int x, int y, int z) {
             return dim.equals(d) && x >= x1 && x <= x2 && y >= y1 && y <= y2 && z >= z1 && z <= z2;
@@ -35,6 +35,7 @@ public class Data {
     public Map<String, House> houses = new LinkedHashMap<>();
     public List<Listing> market = new ArrayList<>();
     public Jail jail;
+    public boolean cityBuilt;
 
     public static Data I = new Data();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
