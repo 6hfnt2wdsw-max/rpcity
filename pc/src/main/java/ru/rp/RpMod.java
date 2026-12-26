@@ -63,6 +63,22 @@ public class RpMod implements ModInitializer {
             PhoneMenu.home(p);
             return InteractionResult.SUCCESS;
         });
+        UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+            if (!(player instanceof ServerPlayer p) || entity.getCustomName() == null) return InteractionResult.PASS;
+            String name = entity.getCustomName().getString();
+            if (!Sellers.isSeller(name)) return InteractionResult.PASS;
+            if (hand == InteractionHand.MAIN_HAND) Sellers.open(p, name);
+            return InteractionResult.SUCCESS;
+        });
+        AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+            if (!(player instanceof ServerPlayer p)) return InteractionResult.PASS;
+            if (entity instanceof ServerPlayer) Game.crime(p, "Нападение на человека.");
+            else if (entity.getCustomName() != null && Sellers.isSeller(entity.getCustomName().getString())) {
+                Game.crime(p, "Нападение на продавца.");
+                return InteractionResult.FAIL;
+            }
+            return InteractionResult.PASS;
+        });
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             if (!(player instanceof ServerPlayer p)) return InteractionResult.PASS;
             if (Game.isPhone(p.getItemInHand(hand))) {
@@ -74,8 +90,14 @@ public class RpMod implements ModInitializer {
                     && Game.canTouch(p, hit.getBlockPos().relative(hit.getDirection()), a);
             return ok ? InteractionResult.PASS : InteractionResult.FAIL;
         });
-        PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, entity) ->
-                !(player instanceof ServerPlayer p) || Game.canTouch(p, pos, admin(p.createCommandSourceStack())));
+        PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, entity) -> {
+            if (!(player instanceof ServerPlayer p) || admin(p.createCommandSourceStack())) return true;
+            if (Game.vandal(p, pos)) {
+                Game.crime(p, "Порча городского имущества.");
+                return false;
+            }
+            return Game.canTouch(p, pos, false);
+        });
 
         CommandRegistrationCallback.EVENT.register((d, registry, env) -> {
             d.register(literal("phone").executes(c -> {

@@ -77,6 +77,31 @@ public class Game {
         return true;
     }
 
+    /** Ломает ли игрок городское имущество (не свой дом). */
+    static boolean vandal(ServerPlayer p, BlockPos pos) {
+        for (Data.House h : Data.I.houses.values())
+            if (h.contains(dim(p), pos.getX(), pos.getY(), pos.getZ()) && p.getStringUUID().equals(h.owner)) return false;
+        for (Data.Area c : Data.I.areas)
+            if (c.dim.equals(dim(p)) && pos.getX() >= c.x1 && pos.getX() <= c.x2 && pos.getZ() >= c.z1 && pos.getZ() <= c.z2)
+                return true;
+        return false;
+    }
+
+    /** Нарушение: +1 звезда, на трёх приезжает патруль и сажает. */
+    static void crime(ServerPlayer p, String what) {
+        Data.Account a = acc(p);
+        if (a.police || a.jail > 0) return;
+        a.stars = Math.min(5, a.stars + 1);
+        msg(p, "🚨 " + what + " Розыск: " + a.stars + "★");
+        if (a.stars >= 3 && Data.I.jail != null) {
+            a.jail = a.stars * 30;
+            a.stars = 0;
+            toJail(p);
+            msg(p, "🚓 Вас забрали на " + a.jail + " сек.");
+        }
+        Data.save(p.level().getServer());
+    }
+
     static void toJail(ServerPlayer p) {
         Data.Jail j = Data.I.jail;
         for (ServerLevel level : p.level().getServer().getAllLevels()) {
@@ -93,9 +118,11 @@ public class Game {
             if (++a.salaryTicks >= 12000) {
                 a.salaryTicks = 0;
                 int pay = a.police ? 1500 : 700;
+                pay += 1000 * (int) Data.I.mayors.values().stream().filter(p.getStringUUID()::equals).count();
                 a.money += pay;
                 msg(p, "💰 Зарплата: +" + pay + "₽");
             }
+            if (second) Sellers.courier(p);
             if (a.jail > 0 && second && Data.I.jail != null) {
                 a.jail--;
                 if (a.jail == 0) msg(p, "Вы свободны. Покиньте участок.");
